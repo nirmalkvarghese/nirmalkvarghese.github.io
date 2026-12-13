@@ -698,3 +698,6 @@ main section.block { pointer-events: auto; }
 @media (max-width: 700px), (max-height: 520px) and (orientation: landscape) {
   .seasons button[data-season="monsoon"] { display: none; }
 }
+
+/* The page's main heading (for Google): styled as the small welcome line */
+.intro h1.hello { font: 500 .78rem/1.4 Inter, system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--acc); margin: 0; }
