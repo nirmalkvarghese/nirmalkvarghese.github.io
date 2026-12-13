@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nirmal K Varghese – Portfolio</title>
+  <meta name="claude:search" content="A personal portfolio website set over an animated seasonal scene, including a Kerala monsoon, with a glowing arched door that opens onto the next season. Visitors open the door, step through, then scroll through glass panels with an about section, photo gallery, thoughts and contact links. Cinematic, snowy, interactive personal homepage.">
+  <meta name="description" content="Explore the portfolio of Nirmal K Varghese – a journey of passions, experiences, and reflections captured in photos, stories, and insights.">
+  <meta property="og:title" content="Nirmal K Varghese Portfolio">
+  <meta property="og:description" content="A journey through Nirmal K Varghese’s photography and stories.">
+  <link rel="icon" href="https://i.ibb.co/Wfn7cks/logo.png" type="image/png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="progress"></div>
+
+  <!-- ================= BACKDROP: the door scene ================= -->
+  <div id="stage">
+    <canvas class="world outside" id="cWinter" aria-hidden="true"></canvas>
+    <canvas class="world inside" id="cSummer" aria-hidden="true"></canvas>
+    <div id="spillWrap"><div id="spill"></div></div>
+    <div id="door" role="button" tabindex="0" aria-pressed="false" aria-label="Open the door">
+      <div class="leaf"><i class="panel a"></i><i class="panel b"></i><i class="knob"></i></div>
+      <div class="frame"></div><div class="cap"></div><div class="sill"></div>
+      <div class="mound l"></div><div class="mound r"></div>
+    </div>
+    <div id="figure">
+      <svg viewBox="0 0 60 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+        <g class="leg b"><path d="M25 116 L23 151 L31 151 L32 116Z" fill="#0e131e"/><path d="M21 149h12v5H21z" fill="#090d15"/></g>
+        <g class="leg f"><path d="M30 116 L32 151 L40 151 L38 116Z" fill="#141a28"/><path d="M31 149h13v5H31z" fill="#090d15"/></g>
+        <path d="M20 44C14 70 12 100 14 126L44 126C46 100 44 70 40 44C34 39 26 39 20 44Z" fill="#161d2c"/>
+        <path d="M38 48C44 62 45 80 42 96L37 96C38 80 37 64 33 52Z" fill="#111725"/>
+        <path class="tail" d="M22 42C16 46 9 47 2 44C5 49 12 53 21 50Z" fill="#8f2e2a"/>
+        <path d="M19 28C18 12 26 8 31 8C38 8 43 14 41 26C40 33 37 37 33 39L24 39C21 36 19 33 19 28Z" fill="#131a28"/>
+        <path d="M35 20C40 22 41 29 36 33" fill="#262f42"/>
+        <path d="M20 38C26 42 36 42 41 37L41 44C35 48 25 48 19 44Z" fill="#b13d36"/>
+        <path class="rim" d="M40 14C43 20 42 30 39 36M41 44C45 70 46 100 44 126"/>
+      </svg>
+    </div>
+    <button id="bubble" type="button" aria-live="polite" aria-label="Show another thought">
+      <span class="who">Nirmal is thinking…</span>
+      <span class="txt" id="bubbleTxt"><i class="dots"><b></b><b></b><b></b></i></span>
+      <span class="more">tap for another thought</span>
+    </button>
+    <canvas id="fg" aria-hidden="true"></canvas>
+    <div id="tint"></div>
+    <div id="vignette"></div>
+    <div id="night"></div>
+  </div>
+  <div id="veil"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <!-- ================= HEADER ================= -->
+  <header>
+    <div class="wrap">
+      <nav>
+        <div class="links" id="links">
+          <a href="#about">About</a>
+          <a href="#photos">Photos</a>
+          <a href="#thoughts">Thoughts</a>
+          <a href="#contact">Contact</a>
+        </div>
+        <a href="#contact" class="nav-cta" data-hello>Say hello 👋</a>
+        <button class="icon-btn" id="menuBtn" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= HERO (scene visible) ================= -->
+    <section class="hero" id="top">
+      <div class="intro">
+        <span class="hello">Hey there, welcome</span>
+        <div class="love">I love <span class="typed" id="typed"></span></div>
+        <p class="sub">This is a space to share my passions, memorable moments, and experiences. That’s me by the door, waiting for the next good idea. The scene follows the real season and time in the UK. Click the door to step through into the next season, and have a look around.</p>
+        <a href="#about" class="pill">Get to know me <i class="fa-solid fa-arrow-down"></i></a>
+      </div>
+
+      <span class="hint">scroll</span>
+
+      <div class="scene-ui">
+        <div>
+          <div class="ukclock"><span id="ukIcon">☀️</span> London <b id="ukTime">--:--</b> · <span id="ukSeason">Winter</span></div>
+          <div class="cap-title">Will You Go Back?</div>
+          <p id="where">Snow, endlessly. Behind the door, something warmer is waiting.</p>
+        </div>
+        <div class="right">
+        <div class="seasons" aria-label="Choose a season">
+          <button type="button" data-season="spring" title="Spring">🌸</button>
+          <button type="button" data-season="summer" title="Summer">☀️</button>
+          <button type="button" data-season="autumn" title="Autumn">🍂</button>
+          <button type="button" data-season="winter" title="Winter">❄️</button>
+          <button type="button" data-season="monsoon" title="Monsoon in Wayanad">🌧️</button>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ABOUT ================= -->
+    <section class="block" id="about">
+      <div class="wrap">
+        <div class="panel-glass reveal">
+          <div class="about-grid">
+            <!-- ✏️ Replace the src with a photo of you -->
+            <div class="photo-card tilt">
+              <img src="https://i.ibb.co/dkHqQRF/hero-image.jpg" alt="Nirmal K Varghese">
+              <div class="badge"><span class="dot"></span> Based in the UK · Open to chat</div>
+            </div>
+            <div>
+              <span class="kicker">About me</span>
+              <h2>A little about who I am</h2>
+              <div class="tabs" role="tablist">
+                <button class="tab active" data-tab="story">My story</button>
+                <button class="tab" data-tab="passions">Passions</button>
+                <button class="tab" data-tab="facts">Fun facts</button>
+              </div>
+
+              <!-- ✏️ EDIT: your story -->
+              <div class="tab-panel active" id="story">
+                <p>I’m Nirmal K Varghese, someone who believes the little moments are often the ones worth remembering. I capture them through photos, write about them in stories, and reflect on them in my thoughts.</p>
+                <p class="muted">Originally from ___, now living in the UK. When I’m not ___, you’ll usually find me with a camera, exploring a new place, or writing something down before I forget it.</p>
+                <div class="stats">
+                  <div class="stat"><b class="count" data-to="1200">0</b><span>photos taken</span></div>
+                  <div class="stat"><b class="count" data-to="15">0</b><span>places explored</span></div>
+                  <div class="stat"><b class="count" data-to="30">0</b><span>stories written</span></div>
+                </div>
+              </div>
+
+              <!-- ✏️ EDIT: your passions -->
+              <div class="tab-panel" id="passions">
+                <p class="muted">Things that light me up. Hover over them.</p>
+                <div class="chips">
+                  <span class="chip">📸 Photography</span><span class="chip">✍️ Writing</span><span class="chip">🌍 Travel</span>
+                  <span class="chip">🎵 Music</span><span class="chip">☕ Coffee chats</span><span class="chip">🎬 Films</span>
+                  <span class="chip">💻 Tech</span><span class="chip">🍜 Trying new food</span>
+                </div>
+              </div>
+
+              <!-- ✏️ EDIT: fun facts (front = question, back = answer) -->
+              <div class="tab-panel" id="facts">
+                <p class="muted">Tap a card to flip it.</p>
+                <div class="facts">
+                  <div class="flip"><div class="flip-inner">
+                    <div class="flip-face"><div><i class="fa-solid fa-mug-hot"></i><div>Go-to drink?</div><small>tap to reveal</small></div></div>
+                    <div class="flip-face flip-back">Strong coffee, always ☕</div>
+                  </div></div>
+                  <div class="flip"><div class="flip-inner">
+                    <div class="flip-face"><div><i class="fa-solid fa-plane"></i><div>Dream destination?</div><small>tap to reveal</small></div></div>
+                    <div class="flip-face flip-back">Japan 🇯🇵 &amp; New York 🗽</div>
+                  </div></div>
+                  <div class="flip" data-rain><div class="flip-inner">
+                    <div class="flip-face"><div><i class="fa-solid fa-cloud-rain"></i><div>Favourite season?</div><small>tap to reveal</small></div></div>
+                    <div class="flip-face flip-back"><div>Rainy season 🌧️<small class="rain-note">Monsoon in Wayanad, Kerala</small></div></div>
+                  </div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PHOTO DUMP ================= -->
+    <section class="block" id="photos">
+      <div class="wrap">
+        <div class="panel-glass reveal">
+          <span class="kicker">Photo dump</span>
+          <h2>Moments I’ve captured</h2>
+          <p class="lead">Filter by category and click any photo to open it full screen. The arrow keys browse.</p>
+          <div class="filters">
+            <button class="tab active" data-filter="all">All</button>
+            <button class="tab" data-filter="travel">Travel</button>
+            <button class="tab" data-filter="people">People</button>
+            <button class="tab" data-filter="nature">Nature</button>
+            <button class="tab" data-filter="city">City</button>
+          </div>
+          <!-- ✏️ EDIT: replace each <div class="ph" ...>...</div> with <img src="photos/your-photo.jpg" alt="..."> -->
+          <div class="gallery">
+            <figure class="g-item" data-cat="travel"><div class="ph" style="height:300px;background:linear-gradient(135deg,#ff9a8b,#ff6a88)"><i class="fa-solid fa-mountain-sun"></i></div><figcaption>Sunset somewhere special</figcaption></figure>
+            <figure class="g-item" data-cat="city"><div class="ph" style="height:220px;background:linear-gradient(135deg,#355c7d,#6c5b7b)"><i class="fa-solid fa-city"></i></div><figcaption>London nights</figcaption></figure>
+            <figure class="g-item" data-cat="people"><div class="ph" style="height:260px;background:linear-gradient(135deg,#f7b733,#fc4a1a)"><i class="fa-solid fa-user-group"></i></div><figcaption>Good people, good times</figcaption></figure>
+            <figure class="g-item" data-cat="nature"><div class="ph" style="height:340px;background:linear-gradient(135deg,#56ab2f,#a8e063)"><i class="fa-solid fa-leaf"></i></div><figcaption>A walk in the green</figcaption></figure>
+            <figure class="g-item" data-cat="travel"><div class="ph" style="height:240px;background:linear-gradient(135deg,#2193b0,#6dd5ed)"><i class="fa-solid fa-water"></i></div><figcaption>By the sea</figcaption></figure>
+            <figure class="g-item" data-cat="city"><div class="ph" style="height:300px;background:linear-gradient(135deg,#232526,#636f7f)"><i class="fa-solid fa-train-subway"></i></div><figcaption>On the move</figcaption></figure>
+            <figure class="g-item" data-cat="nature"><div class="ph" style="height:220px;background:linear-gradient(135deg,#ee9ca7,#ffdde1)"><i class="fa-solid fa-seedling"></i></div><figcaption>Spring blooms</figcaption></figure>
+            <figure class="g-item" data-cat="people"><div class="ph" style="height:280px;background:linear-gradient(135deg,#8e2de2,#4a00e0)"><i class="fa-solid fa-champagne-glasses"></i></div><figcaption>Celebrations</figcaption></figure>
+            <figure class="g-item" data-cat="travel"><div class="ph" style="height:250px;background:linear-gradient(135deg,#c79081,#dfa579)"><i class="fa-solid fa-route"></i></div><figcaption>The road less travelled</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= THOUGHTS ================= -->
+    <section class="block" id="thoughts">
+      <div class="wrap">
+        <div class="panel-glass quote-wrap reveal">
+          <span class="kicker">Thoughts</span>
+          <h2>Things I’ve been thinking about</h2>
+          <i class="fa-solid fa-quote-left"></i>
+          <p id="quote"></p>
+          <div class="actions">
+            <button class="btn-outline" id="shuffle"><i class="fa-solid fa-shuffle"></i> Another thought</button>
+            <a class="btn-outline" href="https://medium.com/@nirmalkvarghese" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-medium"></i> Read on Medium</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CONTACT ================= -->
+    <section class="block" id="contact">
+      <div class="wrap">
+        <div class="panel-glass contact reveal">
+          <span class="kicker">Say hello</span>
+          <h2>Let’s connect</h2>
+          <p class="lead">Got a story to share, a place to recommend, or just want to say hi? Find me here.</p>
+          <button type="button" class="say-hello-btn" data-hello>Send me a message <i class="fa-brands fa-telegram"></i></button>
+          <div class="socials">
+            <a href="https://www.linkedin.com/in/nirmal-k-varghese-839230257/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+            <a href="https://www.instagram.com/nirmalkvarghese" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+            <a href="https://twitter.com/nirmalkvarghese" target="_blank" rel="noopener noreferrer" aria-label="X / Twitter"><i class="fab fa-x-twitter"></i></a>
+            <a href="https://medium.com/@nirmalkvarghese" target="_blank" rel="noopener noreferrer" aria-label="Medium"><i class="fab fa-medium"></i></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>&copy; <span id="yr"></span> Nirmal K Varghese. All rights reserved.</span>
+      <span>Will you go back? 🚪</span>
+    </div>
+  </footer>
+
+  <!-- ================= SAY HELLO → TELEGRAM ================= -->
+  <div id="hello" class="modal" role="dialog" aria-modal="true" aria-labelledby="helloTitle" hidden>
+    <form id="helloForm" class="modal-card" novalidate>
+      <button type="button" class="x" id="helloClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      <div class="plane" aria-hidden="true"><i class="fa-brands fa-telegram"></i></div>
+      <span class="kicker">Say hello</span>
+      <h3 id="helloTitle">Send me a message</h3>
+      <p class="muted">It lands straight in my Telegram. I usually reply within a day.</p>
+      <label>Your name<input name="name" maxlength="100" autocomplete="name" placeholder="Jane"></label>
+      <label>How can I reply? <small>email or Telegram @username</small><input name="contact" maxlength="200" placeholder="jane@example.com"></label>
+      <label>Message<textarea name="message" rows="4" maxlength="2000" required placeholder="Hey Nirmal, loved the door…"></textarea></label>
+      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <button type="submit" class="send">Send <i class="fa-solid fa-paper-plane"></i></button>
+      <p class="status" id="helloStatus" role="status"></p>
+      <a id="helloDirect" class="direct" target="_blank" rel="noopener noreferrer" hidden>or chat with me directly on Telegram</a>
+    </form>
+  </div>
+
+  <!-- Lightbox -->
+  <div id="lightbox" role="dialog" aria-modal="true">
+    <button class="lb-btn" id="lbClose" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+    <button class="lb-btn" id="lbPrev" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+    <button class="lb-btn" id="lbNext" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>
+    <div id="lbContent"></div>
+    <div id="lbCap"></div>
+  </div>
+  <button class="icon-btn" id="toTop" aria-label="Back to top"><i class="fa-solid fa-arrow-up"></i></button>
+
+  <script src="./script.js"></script>
+</body>
+</html>
