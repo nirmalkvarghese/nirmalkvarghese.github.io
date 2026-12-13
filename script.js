@@ -1461,6 +1461,22 @@ const THOUGHTS = [
   const root = document.documentElement;
   let ctx = null, master = null, bed = null, on = false;
   const bufs = {};
+  let silentEl = null;
+  /* iPhones mute web sound when the silent switch is on; a silent looping track plus the 'playback' session lets it through */
+  function silentWav() {
+    const n = 4000, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+    const s = (o, txt) => [...txt].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+    s(0, 'RIFF'); v.setUint32(4, 36 + n, true); s(8, 'WAVE'); s(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); s(36, 'data'); v.setUint32(40, n, true); b.fill(128, 44);
+    return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  }
+  function unlock() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    try {
+      if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); }
+      const p = silentEl.play(); if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
   const R = (a, b) => a + Math.random() * (b - a);
 
   function makeNoise(kind) {
@@ -1479,7 +1495,8 @@ const THOUGHTS = [
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     ctx = new AC();
-    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -20; comp.knee.value = 12; comp.ratio.value = 4; comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0; master.connect(comp);
     for (const k of ['white', 'pink', 'brown']) bufs[k] = makeNoise(k);
     return true;
   }
@@ -1499,7 +1516,7 @@ const THOUGHTS = [
   /* ---------- ambient beds ---------- */
   function makeBed(kind) {
     const out = ctx.createGain(), srcs = [];
-    out.gain.value = 0.0001; out.connect(master);
+    out.gain.value = 0.0001; out.gain.setValueAtTime(0.0001, ctx.currentTime); out.connect(master);
     out.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 2);
     const wind = (level, f, sway = .6, rate = .07) => {
       const s = noise('pink'), bp = filt('bandpass', f, .6), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
@@ -1601,15 +1618,19 @@ const THOUGHTS = [
     const t = ctx.currentTime;
     master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
     if (on) {
+      unlock();
       ctx.resume();
-      master.gain.linearRampToValueAtTime(.8, t + .6);
+      master.gain.linearRampToValueAtTime(1.5, t + .6);
       setBed(root.dataset.season);
     } else {
       master.gain.linearRampToValueAtTime(0, t + .4);
+      if (silentEl) silentEl.pause();
       setTimeout(() => { if (!on) { if (bed) { bed.stop(); bed = null; } ctx.suspend(); } }, 600);
     }
   }
   if (btn) btn.addEventListener('click', () => setOn(!on));
+  // if the browser held the sound back, the next tap anywhere wakes it up
+  addEventListener('pointerdown', () => { if (on && ctx && ctx.state !== 'running') { unlock(); ctx.resume(); } }, true);
   paint();
 
   // change the ambient sound whenever the season changes
@@ -1618,6 +1639,6 @@ const THOUGHTS = [
   // stay quiet while the tab is hidden
   document.addEventListener('visibilitychange', () => {
     if (!ctx || !on) return;
-    document.hidden ? ctx.suspend() : ctx.resume();
+    if (document.hidden) { ctx.suspend(); if (silentEl) silentEl.pause(); } else { unlock(); ctx.resume(); }
   });
 }
