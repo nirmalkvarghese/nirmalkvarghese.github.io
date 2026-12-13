@@ -89,7 +89,7 @@ const THOUGHTS = [
     spring: { sky: ['#4a86c8', '#9cc4e6', '#f6d3c8', '#ffe9d6'], sun: ['#fffdf2', '#ffe9a8'], r1: '#9fb8a6', h1: 'rgba(255,230,220,.5)', r2: '#7aa56a', h2: 'rgba(255,225,215,.3)',
       trees: ['#f7b8d0', '#ffd1e0', '#8cc56b', '#f3a6c4'], ground: ['#b5d77a', '#82b84e', '#4f8a33'], dots: ['#ffffff', '#fff2a8', '#f7b8d0', '#c9b8ff', '#ffd1e0'], grass: [95, 45, 28], fall: .6 },
     summer: { sky: ['#2d5c98', '#7ea4c9', '#f3b48a', '#ffd9a3'], sun: ['#fffbe8', '#ffd27c'], r1: '#86a28f', h1: 'rgba(255,214,170,.55)', r2: '#5e8a58', h2: 'rgba(255,210,160,.35)',
-      trees: ['#34603a', '#3a6a36', '#2f5a34', '#40703c'], ground: ['#9dbb5f', '#6c9a3c', '#3a6524'], dots: ['#fff2a8', '#ffffff', '#f7b8d0', '#ffd36e', '#c9b8ff'], grass: [85, 40, 20], fall: .2 },
+      trees: ['#34603a', '#3a6a36', '#2f5a34', '#40703c'], ground: ['#9dbb5f', '#6c9a3c', '#3a6524'], dots: ['#fff2a8', '#ffffff', '#f7b8d0', '#ffd36e', '#c9b8ff'], grass: [85, 40, 20], fall: 0 },
     autumn: { sky: ['#3b3a6b', '#8a6a8f', '#e39a6a', '#f7c07a'], sun: ['#fff3d6', '#ffb35c'], r1: '#8f7a6a', h1: 'rgba(240,170,120,.5)', r2: '#7a5a3a', h2: 'rgba(235,160,110,.35)',
       trees: ['#d9622b', '#e8a33a', '#b8432a', '#c9852e'], ground: ['#b59a5a', '#8f6f35', '#5a4220'], dots: ['#d9622b', '#e8a33a', '#b8432a', '#f0c25a', '#8a4a22'], grass: [32, 45, 25], fall: .55 }
   };
@@ -205,7 +205,115 @@ const THOUGHTS = [
     return [c, g];
   }
 
-  function build(wd) { wd.kind === 'winter' ? buildWinter(wd) : wd.kind === 'monsoon' ? buildMonsoon(wd) : buildWarm(wd); }
+  function build(wd) { wd.kind === 'winter' ? buildWinter(wd) : wd.kind === 'monsoon' ? buildMonsoon(wd) : wd.kind === 'summer' ? buildBeach(wd) : buildWarm(wd); }
+
+  /* ---------- SUMMER AT THE BEACH ----------
+     turquoise sea, rolling foam on the sand, sun glitter, gulls, palms, a striped umbrella */
+  function buildBeach(wd) {
+    const w = W + P * 2, h = H + P * 2, hz = L.horizon + P, r = rng(29);
+    const [sky, s] = layer(w, h);
+    let gr = s.createLinearGradient(0, 0, 0, hz);
+    gr.addColorStop(0, '#1d6cc4'); gr.addColorStop(.5, '#4ea6e2'); gr.addColorStop(.9, '#b4e2f4'); gr.addColorStop(1, '#fde6b8');
+    s.fillStyle = gr; s.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9; i++) { // fair-weather clouds
+      const cx = r() * w, cy = hz * (.12 + r() * .45), cw = 60 + r() * 150;
+      for (let k = 0; k < 4; k++) { s.save(); s.translate(cx + (k - 1.5) * cw * .45, cy + (k % 2) * cw * .08); s.scale(1, .45); s.globalAlpha = .55; s.drawImage(sprSteam, -cw * .6, -cw * .6, cw * 1.2, cw * 1.2); s.restore(); }
+    }
+    const sx = w * .78, sy = hz * .3, sr = H * .05;
+    wd.sun = [sx, sy, sr];
+    s.globalCompositeOperation = 'lighter'; s.globalAlpha = .6; s.drawImage(sprGlow, sx - sr * 9, sy - sr * 9, sr * 18, sr * 18); s.globalAlpha = 1; s.globalCompositeOperation = 'source-over';
+    gr = s.createRadialGradient(sx - sr * .3, sy - sr * .3, 0, sx, sy, sr); gr.addColorStop(0, '#fffef4'); gr.addColorStop(1, '#ffe48c');
+    s.fillStyle = gr; s.beginPath(); s.arc(sx, sy, sr, 0, 7); s.fill();
+
+    const [land, g] = layer(w, h);
+    const shore = hz + (L.gy + P - hz) * .42;
+    // the sea
+    gr = g.createLinearGradient(0, hz, 0, shore);
+    gr.addColorStop(0, '#16609c'); gr.addColorStop(.45, '#1f8fb8'); gr.addColorStop(1, '#4fc7c8');
+    g.fillStyle = gr; g.fillRect(0, hz, w, shore - hz + 30);
+    // distant headland
+    g.fillStyle = 'rgba(70,120,110,.55)'; g.beginPath(); g.moveTo(-10, hz); g.quadraticCurveTo(w * .1, hz - H * .045, w * .24, hz); g.fill();
+    // sun glitter on the water
+    for (let i = 0; i < 220; i++) {
+      const y = hz + (r() ** 1.5) * (shore - hz), spread = 20 + (y - hz) * 1.4, x = sx + (r() - .5) * spread * 2;
+      g.fillStyle = `rgba(255,250,220,${.25 + r() * .5})`; g.fillRect(x, y, 2 + r() * 8 * (y - hz) / (shore - hz), 1);
+    }
+    // sand
+    gr = g.createLinearGradient(0, shore, 0, h);
+    gr.addColorStop(0, '#c9a46c'); gr.addColorStop(.18, '#e7cb98'); gr.addColorStop(.6, '#f2dcae'); gr.addColorStop(1, '#e5c28a');
+    g.fillStyle = gr; g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 8) g.lineTo(x, shore + Math.sin(x * .006) * 6 + Math.sin(x * .017) * 3);
+    g.lineTo(w, h); g.fill();
+    for (let i = 0; i < 1600; i++) { // grains
+      const y = shore + r() * (h - shore); g.fillStyle = r() < .5 ? 'rgba(160,120,70,.25)' : 'rgba(255,248,230,.35)'; g.fillRect(r() * w, y, 1.2, 1.2);
+    }
+    for (let i = 0; i < 9; i++) { // shells and starfish
+      const x = r() * w, y = shore + (.35 + r() * .6) * (h - shore), sz = 3 + r() * 5;
+      if (r() < .5) { g.fillStyle = '#f08a5d'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 - Math.PI / 2, rr = k % 2 ? sz * .45 : sz; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * .6); } g.fill(); }
+      else { g.fillStyle = '#fff4e6'; g.beginPath(); g.ellipse(x, y, sz * .7, sz * .45, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(180,140,110,.6)'; g.lineWidth = .6; g.stroke(); }
+    }
+    wd.sky = sky; wd.land = land; wd.shore = shore - P;
+    wd.palms = [
+      { x: W * .97, y: H + 30, tx: W * .86, ty: H * .28, s: H * .19, sun: true },
+      { x: W * .79, y: L.gy + H * .02, tx: W * .81, ty: H * .46, s: H * .1, sun: true }
+    ];
+    wd.umb = { x: Math.min(L.dx + L.dw * 2.3, W * .9), y: L.gy + H * .06, s: H * .1 };
+    wd.gulls = Array.from({ length: 5 }, (_, i) => ({ x: Math.random() * W, y: H * (.12 + Math.random() * .3), sp: 18 + Math.random() * 22, ph: Math.random() * 6, s: 5 + Math.random() * 6 }));
+  }
+  function paintBeach(g, wd, t, ox, oy) {
+    const tt = reduce ? 0 : t, [sx, sy, sr] = wd.sun;
+    g.drawImage(wd.sky, -P + ox, -P + oy, W + P * 2, H + P * 2);
+    g.globalCompositeOperation = 'lighter'; g.globalAlpha = .18 + .06 * Math.sin(t * .7);
+    g.drawImage(sprGlow, sx - P + ox - sr * 4, sy - P + oy - sr * 4, sr * 8, sr * 8);
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.drawImage(wd.land, -P + ox, -P + oy, W + P * 2, H + P * 2);
+    const hz = L.horizon + oy, sh = wd.shore + oy;
+    // swells rolling in towards the beach
+    g.lineWidth = 1.2;
+    for (let i = 0; i < 7; i++) {
+      const k = ((tt * .06 + i / 7) % 1), y = hz + (sh - hz) * k ** 1.4;
+      g.strokeStyle = `rgba(255,255,255,${.08 + k * .22})`; g.beginPath();
+      for (let x = -20; x <= W + 20; x += 14) { const yy = y + Math.sin(x * .02 + i * 2 + tt * .5) * (1 + k * 2); x < 0 ? g.moveTo(x + ox, yy) : g.lineTo(x + ox, yy); }
+      g.stroke();
+    }
+    // waves washing up the sand and sliding back
+    const reach = (L.gy + oy - sh) * .55;
+    for (let i = 0; i < 3; i++) {
+      const k = (tt / 6.5 + i / 3) % 1, push = Math.sin(k * Math.PI) ** .8, y0 = sh + push * reach, a = Math.sin(k * Math.PI);
+      g.fillStyle = `rgba(120,215,215,${.28 * a})`; g.beginPath(); g.moveTo(0, sh - 4);
+      for (let x = 0; x <= W; x += 10) g.lineTo(x, y0 + Math.sin(x * .013 + i * 2.1 + tt * .3) * 6 + Math.sin(x * .04 + i) * 2);
+      g.lineTo(W, sh - 4); g.fill();
+      g.strokeStyle = `rgba(255,255,255,${.85 * a})`; g.lineWidth = 2 + push * 2; g.beginPath();
+      for (let x = 0; x <= W; x += 10) { const y = y0 + Math.sin(x * .013 + i * 2.1 + tt * .3) * 6 + Math.sin(x * .04 + i) * 2; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+    // twinkles on the water
+    g.fillStyle = '#fffbe6';
+    for (let i = 0; i < 40; i++) { const v = Math.sin(tt * 3 + i * 12.9) ; if (v < .7) continue;
+      const y = hz + ((i * 37) % 100) / 100 * (sh - hz) * .9, x = sx - P + ox + (((i * 53) % 100) / 100 - .5) * (60 + (y - hz) * 2.4);
+      g.globalAlpha = (v - .7) * 3; g.fillRect(x - 2, y, 4, 1); g.fillRect(x, y - 2, 1, 4); }
+    g.globalAlpha = 1;
+    // gulls
+    g.strokeStyle = 'rgba(40,50,60,.75)'; g.lineWidth = 1.4; g.lineCap = 'round';
+    for (const b of wd.gulls) {
+      const x = ((b.x + tt * b.sp) % (W + 80)) - 40 + ox * .5, y = b.y + Math.sin(tt * .7 + b.ph) * 8 + oy * .5, f = Math.sin(tt * 5 + b.ph) * b.s * .45;
+      g.beginPath(); g.moveTo(x - b.s, y - f); g.quadraticCurveTo(x - b.s * .4, y - b.s * .5, x, y); g.quadraticCurveTo(x + b.s * .4, y - b.s * .5, x + b.s, y - f); g.stroke();
+    }
+    // beach umbrella and towel
+    const u = wd.umb;
+    if (u.x < W - 10) {
+      const x = u.x + ox * 1.3, y = u.y + oy, s = u.s, sway = Math.sin(tt * 1.1) * .03;
+      g.save(); g.translate(x, y); g.rotate(-.06);
+      g.fillStyle = 'rgba(120,80,40,.18)'; g.beginPath(); g.ellipse(s * .1, s * .06, s * 1.1, s * .2, 0, 0, 7); g.fill();
+      for (let k = 0; k < 6; k++) { g.fillStyle = k % 2 ? '#ffffff' : '#2f9fd6'; g.fillRect(-s * 1.05 + k * s * .32, -s * .02, s * .32, s * .2); }
+      g.strokeStyle = '#7a5a3a'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.lineTo(s * .05, -s * 1.15); g.stroke();
+      g.translate(s * .05, -s * 1.15); g.rotate(sway);
+      for (let k = 0; k < 8; k++) { const a0 = Math.PI + k * Math.PI / 8, a1 = a0 + Math.PI / 8;
+        g.fillStyle = k % 2 ? '#ffffff' : '#e8453c'; g.beginPath(); g.moveTo(0, 0); g.ellipse(0, s * .05, s * .85, s * .42, 0, a0, a1); g.closePath(); g.fill(); }
+      g.restore();
+    }
+    for (const p of wd.palms) palm(g, p, tt, ox, oy);
+  }
 
   /* ---------- MONSOON IN WAYANAD, KERALA ----------
      Misty Western Ghats ridges, areca palms on the hills, tea-estate rows,
@@ -299,18 +407,20 @@ const THOUGHTS = [
   }
   function palm(g, p, t, ox, oy) {
     const sway = Math.sin(t * .9 + p.x) * p.s * .04, tx = p.tx + sway + ox * 1.6, ty = p.ty + oy;
-    g.strokeStyle = '#3a3528'; g.lineCap = 'round';
+    const C = p.sun ? { t: ['#8a6a45', '#a5825a', '#6e5235'], rib: '#5d8a3a', lf: ['#3f8f3c', '#5aa847'], nut: '#6b4a1f' }
+                    : { t: ['#3a3528', '#4a4433', '#2b271e'], rib: '#3d4a2c', lf: ['#21402a', '#2b5233'], nut: '#5a4a22' };
+    g.strokeStyle = C.t[0]; g.lineCap = 'round';
     for (let i = 0; i < 3; i++) { // tapered trunk
       g.lineWidth = p.s * (.09 - i * .025); g.beginPath(); g.moveTo(p.x + ox * 1.6, p.y + oy);
-      g.quadraticCurveTo((p.x + tx) / 2 + p.s * .25, (p.y + ty) / 2, tx, ty); g.stroke(); g.strokeStyle = i ? '#2b271e' : '#4a4433'; }
+      g.quadraticCurveTo((p.x + tx) / 2 + p.s * .25, (p.y + ty) / 2, tx, ty); g.stroke(); g.strokeStyle = i ? C.t[2] : C.t[1]; }
     for (let f = 0; f < 13; f++) { // arching fronds that droop at the tips, heavy with rain
       const side = f % 2 ? 1 : -1, spread = (f / 12) * Math.PI, dir = Math.cos(spread) * -1;
       const len = p.s * (.9 + ((f * 7) % 5) * .07), wob = Math.sin(t * 1.4 + f * 1.7) * p.s * .02;
       const rise = Math.sin(spread) * .55 + .05;
       const cx = tx + dir * len * .45, cy = ty - len * rise * .55 + wob;
       const ex = tx + dir * len * .95, ey = ty + len * (.55 - rise * .45) + wob * 2;
-      const col = f % 3 ? '#21402a' : '#2b5233';
-      g.strokeStyle = '#3d4a2c'; g.lineWidth = p.s * .01; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
+      const col = f % 3 ? C.lf[0] : C.lf[1];
+      g.strokeStyle = C.rib; g.lineWidth = p.s * .01; g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke();
       g.strokeStyle = col; g.lineWidth = p.s * .007;
       g.beginPath();
       for (let k = 3; k < 22; k++) {
@@ -321,7 +431,7 @@ const THOUGHTS = [
       }
       g.stroke();
     }
-    g.fillStyle = '#5a4a22'; for (let c = 0; c < 4; c++) { g.beginPath(); g.arc(tx + (c - 1.5) * p.s * .03, ty + p.s * .04, p.s * .025, 0, 7); g.fill(); }
+    g.fillStyle = C.nut; for (let c = 0; c < 4; c++) { g.beginPath(); g.arc(tx + (c - 1.5) * p.s * .03, ty + p.s * .04, p.s * .025, 0, 7); g.fill(); }
   }
   function paintMonsoon(g, wd, t, ox, oy) {
     const tt = reduce ? 0 : t;
@@ -843,7 +953,7 @@ const THOUGHTS = [
       g.stroke();
     }
   }
-  const paint = (wd, ...a) => (wd.kind === 'winter' ? paintWinter : wd.kind === 'monsoon' ? paintMonsoon : paintWarm)(wd.ctx, wd, ...a);
+  const paint = (wd, ...a) => (wd.kind === 'winter' ? paintWinter : wd.kind === 'monsoon' ? paintMonsoon : wd.kind === 'summer' ? paintBeach : paintWarm)(wd.ctx, wd, ...a);
 
   /* ---------- fx: steam + breath ---------- */
   function emitFx(dt, t) {
@@ -897,8 +1007,8 @@ const THOUGHTS = [
     fig.classList.add('walking');
     btnS.disabled = btnT.disabled = true;
   }
-  const HERE = { winter: 'Winter, snow endlessly falling.', spring: 'Spring, soft and new, blossom in the air.', summer: 'Late summer, gold and humming.', autumn: 'Autumn, amber leaves drifting down.', monsoon: 'Monsoon in Wayanad, Kerala. Rain drumming on the tea hills.' };
-  const THERE = { winter: 'Behind the door, the first snow is waiting.', spring: 'Behind the door, spring is waking up.', summer: 'Behind the door, something warmer is waiting.', autumn: 'Behind the door, the leaves are turning.', monsoon: 'Behind the door, the monsoon is rolling in.' };
+  const HERE = { winter: 'Winter, snow endlessly falling.', spring: 'Spring, soft and new, blossom in the air.', summer: 'Summer by the sea, waves rolling in.', autumn: 'Autumn, amber leaves drifting down.', monsoon: 'Monsoon in Wayanad, Kerala. Rain drumming on the tea hills.' };
+  const THERE = { winter: 'Behind the door, the first snow is waiting.', spring: 'Behind the door, spring is waking up.', summer: 'Behind the door, the beach is waiting.', autumn: 'Behind the door, the leaves are turning.', monsoon: 'Behind the door, the monsoon is rolling in.' };
   const SPILL = { winter: '175,208,255', spring: '255,205,215', summer: '255,196,128', autumn: '255,160,90', monsoon: '150,222,170' };
   function applyRoles() {
     const out = worlds[S.outside].kind, ins = worlds[S.inside].kind;
@@ -1379,7 +1489,7 @@ const THOUGHTS = [
           g.globalAlpha = .35 + .45 * Math.sin(t * 3 + f.ph * 5) ** 2;
           g.fillStyle = '#ffd98a'; g.shadowColor = '#ffc46b'; g.shadowBlur = 8;
           g.beginPath(); g.arc(f.x, f.y, 1.6, 0, 7); g.fill(); g.shadowBlur = 0;
-        } else {         // petal
+        } else if (season !== 'summer') { // petal
           g.save(); g.translate(f.x, f.y); g.rotate(f.rot); g.scale(1, Math.abs(Math.cos(f.rot * 1.3)) * .7 + .3);
           g.globalAlpha = .8; g.fillStyle = '#ffc2d1';
           g.beginPath(); g.ellipse(0, 0, 2.5 + f.z * 3, 1.5 + f.z * 1.6, 0, 0, 7); g.fill(); g.restore();
@@ -1453,7 +1563,7 @@ const THOUGHTS = [
    WEATHER SOUNDS  (made live with the Web Audio API, no audio files)
    Off until the visitor taps the 🔊 button (browsers and phones require a tap).
    Ambient bed follows the season: wind (winter), birds (spring),
-   crickets (summer), gusts + rustling leaves (autumn), heavy rain (monsoon).
+   waves + seagulls (summer), gusts + rustling leaves (autumn), heavy rain (monsoon).
    The scene calls door / shut / whoosh / step / thunder for effects.
    ===================================================================== */
 {
@@ -1539,11 +1649,25 @@ const THOUGHTS = [
         for (let i = 0; i < n; i++) tone('sine', base * R(.9, 1.1), base * R(1.2, 1.5), .045, .07, i * .11, out);
       }));
     }
-    if (kind === 'summer') {
-      wind(.1, 600);
-      stops.push(every(.9, 1.8, () => { // crickets
-        const f = R(4300, 4900);
-        for (let i = 0; i < 4; i++) tone('sine', f, f * .98, .018, .035, i * .06, out);
+    if (kind === 'summer') { // the beach: waves breaking and washing back, seagulls, a light sea breeze
+      const swell = ctx.createOscillator(); swell.frequency.value = 1 / 6.5; swell.start(); srcs.push(swell);
+      const wave = (kind2, type, f, base, depth, lag) => {
+        const s = noise(kind2), fl = filt(type, f, .8), g = ctx.createGain(), d = ctx.createDelay(4), lg = ctx.createGain();
+        g.gain.value = base; d.delayTime.value = lag; lg.gain.value = depth;
+        swell.connect(d).connect(lg).connect(g.gain); s.connect(fl).connect(g).connect(out); s.start(0, Math.random() * 2); srcs.push(s);
+      };
+      wave('brown', 'lowpass', 500, .42, .38, 0);      // the wave breaking
+      wave('pink', 'lowpass', 1600, .2, .19, .6);       // the rush up the sand
+      wave('white', 'bandpass', 3800, .035, .033, 1.4); // the fizz as it slides back
+      wind(.06, 900);
+      stops.push(every(3.5, 8, () => { // a seagull calling
+        const n = 2 + (Math.random() * 3 | 0), base = R(1500, 2100);
+        for (let i = 0; i < n; i++) {
+          const t = ctx.currentTime + i * R(.32, .45), o = ctx.createOscillator(), v = ctx.createOscillator(), vg = ctx.createGain(), bp = filt('bandpass', base, 1.6), g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(base * 1.25, t); o.frequency.exponentialRampToValueAtTime(base * .75, t + .28);
+          v.frequency.value = 26; vg.gain.value = 40; v.connect(vg).connect(o.frequency);
+          o.connect(bp).connect(g).connect(out); env(g, t, .07, .03, .3); o.start(t); v.start(t); o.stop(t + .4); v.stop(t + .4);
+        }
       }));
     }
     if (kind === 'autumn') {
@@ -1589,6 +1713,7 @@ const THOUGHTS = [
       if (kind === 'winter') { burst('white', 'highpass', 1800, .09, .1, .9); burst('white', 'bandpass', 3200, .05, .06, 1, .03); }
       else if (kind === 'monsoon') { burst('white', 'bandpass', 900, .12, .1, 1.2); tone('sine', 620, 280, .05, .07, .02); }
       else if (kind === 'autumn') burst('white', 'highpass', 2600, .07, .15);
+      else if (kind === 'summer') { burst('white', 'lowpass', 1700, .1, .13); burst('pink', 'bandpass', 2600, .04, .08, 1, .04); } // soft sand
       else burst('brown', 'lowpass', 500, .18, .09);
     },
     thunder(level = 1) { if (!on) return;

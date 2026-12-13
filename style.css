@@ -711,3 +711,8 @@ main section.block { pointer-events: auto; }
 
 /* The page's main heading (for Google): styled as the small welcome line */
 .intro h1.hello { font: 500 .78rem/1.4 Inter, system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--acc); margin: 0; }
+
+/* ---------- Beach wear in summer ---------- */
+#figure .beach { display: none; }
+:root[data-season="summer"] #figure .beach { display: inline; }
+:root[data-season="summer"] #figure .cold { display: none; }

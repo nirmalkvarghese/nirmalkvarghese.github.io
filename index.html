@@ -61,14 +61,40 @@
     </div>
     <div id="figure">
       <svg viewBox="0 0 60 160" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-        <g class="leg b"><path d="M25 116 L23 151 L31 151 L32 116Z" fill="#0e131e"/><path d="M21 149h12v5H21z" fill="#090d15"/></g>
-        <g class="leg f"><path d="M30 116 L32 151 L40 151 L38 116Z" fill="#141a28"/><path d="M31 149h13v5H31z" fill="#090d15"/></g>
-        <path d="M20 44C14 70 12 100 14 126L44 126C46 100 44 70 40 44C34 39 26 39 20 44Z" fill="#161d2c"/>
-        <path d="M38 48C44 62 45 80 42 96L37 96C38 80 37 64 33 52Z" fill="#111725"/>
-        <path class="tail" d="M22 42C16 46 9 47 2 44C5 49 12 53 21 50Z" fill="#8f2e2a"/>
+        <defs>
+          <pattern id="hibiscus" width="12" height="12" patternUnits="userSpaceOnUse">
+            <rect width="12" height="12" fill="#17a2a6"/><circle cx="3" cy="3" r="2.2" fill="#ff7a59"/><circle cx="3" cy="3" r=".7" fill="#ffd166"/>
+            <circle cx="9.5" cy="9" r="1.7" fill="#ffd166"/><path d="M6.5 1.5l3.5 1.8-3.2 1.2z" fill="#0b6e5a"/><path d="M1 8.5l2.6 2.4-3 .3z" fill="#0b6e5a"/>
+          </pattern>
+        </defs>
+        <!-- winter clothes (class "cold") and beach wear (class "beach") swap with the season -->
+        <g class="leg b"><path class="cold" d="M25 116 L23 151 L31 151 L32 116Z" fill="#0e131e"/><path class="cold" d="M21 149h12v5H21z" fill="#090d15"/>
+          <path class="beach" d="M25.5 112 L24 149 L31 149 L31.5 112Z" fill="#94603d"/><path class="beach" d="M21 150h12v3H21z" fill="#ff5d5d"/></g>
+        <g class="leg f"><path class="cold" d="M30 116 L32 151 L40 151 L38 116Z" fill="#141a28"/><path class="cold" d="M31 149h13v5H31z" fill="#090d15"/>
+          <path class="beach" d="M30 112 L32 149 L39 149 L38 112Z" fill="#a96f49"/><path class="beach" d="M31 150h13v3H31z" fill="#ff5d5d"/></g>
+        <path class="cold" d="M20 44C14 70 12 100 14 126L44 126C46 100 44 70 40 44C34 39 26 39 20 44Z" fill="#161d2c"/>
+        <path class="cold" d="M38 48C44 62 45 80 42 96L37 96C38 80 37 64 33 52Z" fill="#111725"/>
+        <path class="tail cold" d="M22 42C16 46 9 47 2 44C5 49 12 53 21 50Z" fill="#8f2e2a"/>
+        <g class="beach">
+          <path d="M24 33h12v11H24z" fill="#a96f49"/>
+          <path d="M15 92 L14 118 L29 118 L30.5 106 L32 118 L46 118 L45 92Z" fill="#1f5fae"/>
+          <path d="M14.4 114h14.4M32.3 114h13.6" stroke="#fff" stroke-width="1.5"/>
+          <path d="M14 50C11 62 11 78 13 90L17.5 90C16.5 78 16.5 64 18.5 54Z" fill="#a96f49"/>
+          <path d="M46 50C49 62 49 78 47 90L42.5 90C43.5 78 43.5 64 41.5 54Z" fill="#94603d"/>
+          <path d="M20 42C15 56 14 76 15 96L45 96C46 76 45 56 40 42C34 38 26 38 20 42Z" fill="url(#hibiscus)"/>
+          <path d="M20.5 42C16 45 13 51 12 60L19.5 62Z" fill="url(#hibiscus)"/>
+          <path d="M39.5 42C44 45 47 51 48 60L40.5 62Z" fill="url(#hibiscus)"/>
+          <path d="M38 48C42 62 43 80 41 94L37 94C38 80 37 64 33 52Z" fill="rgba(0,0,0,.16)"/>
+        </g>
         <path d="M19 28C18 12 26 8 31 8C38 8 43 14 41 26C40 33 37 37 33 39L24 39C21 36 19 33 19 28Z" fill="#131a28"/>
         <path d="M35 20C40 22 41 29 36 33" fill="#262f42"/>
-        <path d="M20 38C26 42 36 42 41 37L41 44C35 48 25 48 19 44Z" fill="#b13d36"/>
+        <path class="cold" d="M20 38C26 42 36 42 41 37L41 44C35 48 25 48 19 44Z" fill="#b13d36"/>
+        <g class="beach">
+          <ellipse cx="30" cy="17.5" rx="19" ry="4.4" fill="#d6ad62"/>
+          <path d="M21 17.5C21 5.5 39 5.5 39 17.5Z" fill="#ebc77f"/>
+          <path d="M21.2 14.4h17.6v2.8H21.2z" fill="#e0533d"/>
+          <path d="M14 18.5q16 3 32 0" stroke="rgba(120,80,30,.35)" stroke-width=".8" fill="none"/>
+        </g>
         <path class="rim" d="M40 14C43 20 42 30 39 36M41 44C45 70 46 100 44 126"/>
       </svg>
     </div>
@@ -123,7 +149,7 @@
         <div class="right">
         <div class="seasons" aria-label="Choose a season">
           <button type="button" data-season="spring" title="Spring">🌸</button>
-          <button type="button" data-season="summer" title="Summer">☀️</button>
+          <button type="button" data-season="summer" title="Summer at the beach">🏖️</button>
           <button type="button" data-season="autumn" title="Autumn">🍂</button>
           <button type="button" data-season="winter" title="Winter">❄️</button>
           <button type="button" data-season="monsoon" title="Monsoon in Wayanad">🌧️</button>
