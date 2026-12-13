@@ -52,6 +52,7 @@
   <div id="stage">
     <canvas class="world outside" id="cWinter" aria-hidden="true"></canvas>
     <canvas class="world inside" id="cSummer" aria-hidden="true"></canvas>
+    <canvas id="xfade" aria-hidden="true"></canvas>
     <div id="spillWrap"><div id="spill"></div></div>
     <div id="door" role="button" tabindex="0" aria-pressed="false" aria-label="Open the door">
       <div class="leaf"><i class="panel a"></i><i class="panel b"></i><i class="knob"></i></div>
@@ -94,6 +95,7 @@
           <a href="#thoughts">Thoughts</a>
           <a href="#contact">Contact</a>
         </div>
+        <button class="icon-btn nudge" id="soundBtn" type="button" aria-pressed="false" aria-label="Turn sound on" title="Weather sounds"><i class="fa-solid fa-volume-xmark"></i></button>
         <a href="#contact" class="nav-cta" data-hello>Say hello 👋</a>
         <button class="icon-btn" id="menuBtn" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
       </nav>

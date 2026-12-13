@@ -105,7 +105,7 @@ const THOUGHTS = [
   for (const k in worlds) worlds[k].ctx = worlds[k].canvas.getContext('2d');
   const fg = $('#fg'), fgc = fg.getContext('2d');
   const fx = [];
-  const S = { open: 0, target: 0, rv: -90, phase: 'idle', outside: 'a', inside: 'b', side: -1, figX: 0, figY: 0, figO: 1, t0: 0, r0: 0, revealing: false, steamAcc: 0, breathT: 2 };
+  const S = { open: 0, target: 0, rv: -90, phase: 'idle', outside: 'a', inside: 'b', side: -1, figX: 0, figY: 0, figO: 1, figS: 1, away: false, t0: 0, r0: 0, revealing: false, steamAcc: 0, breathT: 2 };
   const mouse = { x: 0, y: 0, tx: 0, ty: 0, touched: false };
   const fig = $('#figure'), door = $('#door'), btnT = $('#toggle') || document.createElement('button'), btnS = $('#step') || document.createElement('button'), where = $('#where');
 
@@ -348,6 +348,7 @@ const THOUGHTS = [
       wd.flashT -= 1 / 60;
       if (wd.flashT < 0) {
         wd.flashT = 6 + Math.random() * 9; wd.flash = 1;
+        if (wd === worlds[S.outside]) window.sceneSound?.thunder();
         const bx = W * (.15 + Math.random() * .7); let x = bx, y = 0; wd.bolt = [[x, y]];
         while (y < L.horizon - H * .1) { x += (Math.random() - .5) * 40; y += 18 + Math.random() * 26; wd.bolt.push([x, y]); }
       }
@@ -882,6 +883,7 @@ const THOUGHTS = [
   /* ---------- interaction ---------- */
   function setOpen(v) {
     if (S.phase !== 'idle') return;
+    if (v && S.target !== 1) window.sceneSound?.door(); else if (!v && S.target === 1) window.sceneSound?.shut();
     S.target = v ? 1 : 0;
     btnT.textContent = v ? 'Close the door' : 'Open the door';
     door.setAttribute('aria-pressed', v);
@@ -916,8 +918,21 @@ const THOUGHTS = [
     const n = targetCount(kind);
     for (let i = 0; i < n; i++) { const p = {}; spawn(wd, p, true); wd.parts.push(p); }
   }
+  /* picking a season fades the old scene away instead of cutting */
+  const xf = $('#xfade'), snowC = $('#snow');
+  function crossfade() {
+    if (reduce || !W || !xf) return;
+    const src = worlds[S.outside].canvas;
+    xf.width = src.width; xf.height = src.height;
+    const xg = xf.getContext('2d');
+    xg.drawImage(src, 0, 0); xg.drawImage(fg, 0, 0);
+    for (const el of [xf, fg, snowC]) { el.style.transition = 'none'; el.style.opacity = el === xf ? 1 : 0; }
+    void xf.offsetWidth;
+    for (const el of [xf, fg, snowC]) { el.style.transition = 'opacity 1.4s ease'; el.style.opacity = el === xf ? 0 : 1; }
+  }
   function setSeason(kind) {
     if (S.phase !== 'idle') return;
+    crossfade();
     refill(worlds[S.outside], kind);
     refill(worlds[S.inside], nextSeason(kind));
     fx.length = 0;
@@ -934,9 +949,13 @@ const THOUGHTS = [
     S.revealing = false;
     S.phase = 'arriving';
     S.t0 = now;
-    placeFigure();
+    /* he comes back out of the doorway and walks to his spot in the new season */
+    S.figX = S.walkFrom = L.cx - L.fw / 2;
+    S.figY = figHome(S.side).y;
     S.figO = 0;
-    fig.classList.remove('walking');
+    S.figS = .86;
+    S.away = true;
+    fig.classList.add('walking');
     for (const k in worlds) worlds[k].parts.forEach(p => p.inAp = inAperture(p.x, p.y));
     fx.length = 0;
     refill(worlds[S.inside], nextSeason(worlds[S.outside].kind));
@@ -1027,13 +1046,15 @@ const THOUGHTS = [
       if (S.idleOpen > 3) { S.idleOpen = 0; setOpen(false); }
     } else S.idleOpen = 0;
     if (S.phase === 'walking') {
-      const k = Math.min(1, (now - S.t0) / (reduce ? 300 : 1900)), tx = L.cx - L.fw / 2;
+      const k = Math.min(1, (now - S.t0) / (reduce ? 400 : 1800)), tx = L.cx - L.fw / 2;
       S.figX = lerp(S.walkFrom, tx, easeSine(k));
       S.figY = figHome(S.side).y - Math.abs(Math.sin(k * Math.PI * 4)) * L.fh * .012;
-      S.figO = k < .72 ? 1 : 1 - (k - .72) / .28;
+      S.figO = k < .6 ? 1 : 1 - easeSine((k - .6) / .4); // mirrors how he fades in when he comes out
+      S.figS = k < .4 ? 1 : lerp(1, .86, easeSine((k - .4) / .6)); // shrinks a little as he steps into the doorway
       if (k >= .6 && !S.revealing) {
         S.revealing = true;
         S.r0 = now;
+        window.sceneSound?.whoosh();
       }
       if (k >= 1) S.phase = 'crossing';
     }
@@ -1043,9 +1064,16 @@ const THOUGHTS = [
       if (k >= 1) finishSwap(now);
     }
     if (S.phase === 'arriving') {
-      S.figO = Math.min(1, (now - S.t0) / 900);
-      if (S.figO >= 1) {
+      const k = Math.min(1, (now - S.t0) / (reduce ? 400 : 1800)), h = figHome(S.side);
+      S.figX = lerp(S.walkFrom, h.x, easeSine(k));
+      S.figY = h.y - Math.abs(Math.sin(k * Math.PI * 4)) * L.fh * .012;
+      S.figO = easeSine(Math.min(1, k / .4));
+      S.figS = lerp(.86, 1, easeSine(Math.min(1, k / .6)));
+      if (k >= 1) {
         S.phase = 'idle';
+        S.away = false; // turns back to face the door
+        S.figS = 1;
+        fig.classList.remove('walking');
         btnT.disabled = false;
       }
     }
@@ -1055,8 +1083,14 @@ const THOUGHTS = [
     root.style.setProperty('--rv', S.rv.toFixed(1) + 'px');
     btnS.disabled = !(S.phase === 'idle' && S.target === 1 && S.open > .85);
     fig.style.opacity = S.figO;
-    fig.style.transform = `translate(${S.figX}px,${S.figY}px) scaleX(${S.side < 0 ? 1 : -1})`;
+    const face = (S.side < 0 ? 1 : -1) * (S.away ? -1 : 1);
+    fig.style.transform = `translate(${S.figX}px,${S.figY}px) scale(${face * S.figS},${S.figS})`;
     placeBubble();
+    /* footsteps while he walks in and out */
+    if (S.phase === 'walking' || S.phase === 'arriving') {
+      S.stepT = (S.stepT || 0) - dt;
+      if (S.stepT <= 0) { S.stepT = .46; window.sceneSound?.step(worlds[S.outside].kind); }
+    } else S.stepT = 0;
 
     const out = worlds[S.outside], ins = worlds[S.inside];
     stepWorld(out, dt, t, 'outside');
@@ -1280,6 +1314,7 @@ const THOUGHTS = [
     const spray = [];
     for (let i = 0; i < 46; i++) { const a = R(0, 6.28), v = R(160, 520); spray.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, r: R(1.2, 3.2) }); }
     bursts.push({ x, y, t: 0, spray, drops: [] });
+    window.sceneSound?.thunder(.35);
   };
   function drawBursts(dt) {
     for (let i = bursts.length - 1; i >= 0; i--) {
@@ -1411,5 +1446,178 @@ const THOUGHTS = [
     } catch (err) {
       say('Hmm, that didn’t send. Please try again' + (TELEGRAM_USERNAME ? ', or use the Telegram link below.' : '.'), 'err');
     } finally { send.disabled = false; }
+  });
+}
+
+/* =====================================================================
+   WEATHER SOUNDS  (made live with the Web Audio API, no audio files)
+   Off until the visitor taps the 🔊 button (browsers and phones require a tap).
+   Ambient bed follows the season: wind (winter), birds (spring),
+   crickets (summer), gusts + rustling leaves (autumn), heavy rain (monsoon).
+   The scene calls door / shut / whoosh / step / thunder for effects.
+   ===================================================================== */
+{
+  const btn = document.getElementById('soundBtn');
+  const root = document.documentElement;
+  let ctx = null, master = null, bed = null, on = false;
+  const bufs = {};
+  const R = (a, b) => a + Math.random() * (b - a);
+
+  function makeNoise(kind) {
+    const len = ctx.sampleRate * 2, b = ctx.createBuffer(1, len, ctx.sampleRate), d = b.getChannelData(0);
+    let last = 0, b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; }
+      else if (kind === 'pink') { b0 = .99765 * b0 + w * .099; b1 = .963 * b1 + w * .2965; b2 = .57 * b2 + w * 1.0526; d[i] = (b0 + b1 + b2 + w * .1848) * .11; }
+      else d[i] = w;
+    }
+    return b;
+  }
+  function init() {
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    for (const k of ['white', 'pink', 'brown']) bufs[k] = makeNoise(k);
+    return true;
+  }
+  const noise = (kind, loop = true) => { const s = ctx.createBufferSource(); s.buffer = bufs[kind]; s.loop = loop; return s; };
+  const filt = (type, f, q = .7) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; return n; };
+  function env(g, t, peak, a, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+  function burst(kind, ftype, f, peak, dur, q = .8, when = 0) { // short filtered noise hit
+    const t = ctx.currentTime + when, s = noise(kind, false), fl = filt(ftype, f, q), g = ctx.createGain();
+    s.connect(fl).connect(g).connect(master); env(g, t, peak, .005, dur); s.start(t, Math.random()); s.stop(t + dur + .05);
+  }
+  function tone(type, f0, f1, peak, dur, when = 0, dest = master) {
+    const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    o.connect(g).connect(dest); env(g, t, peak, Math.min(.02, dur / 4), dur); o.start(t); o.stop(t + dur + .05);
+  }
+
+  /* ---------- ambient beds ---------- */
+  function makeBed(kind) {
+    const out = ctx.createGain(), srcs = [];
+    out.gain.value = 0.0001; out.connect(master);
+    out.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 2);
+    const wind = (level, f, sway = .6, rate = .07) => {
+      const s = noise('pink'), bp = filt('bandpass', f, .6), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      g.gain.value = level; lfo.frequency.value = rate + Math.random() * .04; lg.gain.value = level * sway;
+      lfo.connect(lg).connect(g.gain); s.connect(bp).connect(g).connect(out);
+      s.start(0, Math.random() * 2); lfo.start(); srcs.push(s, lfo);
+    };
+    const every = (min, max, fn) => { // repeat fn at random intervals; returns a stop function
+      let id, live = true;
+      const go = () => { if (!live) return; if (on) fn(); id = setTimeout(go, R(min, max) * 1000); };
+      id = setTimeout(go, R(min, max) * 1000);
+      return () => { live = false; clearTimeout(id); };
+    };
+    const stops = [];
+    if (kind === 'winter') { wind(.5, 450, .7, .05); wind(.18, 1300, .8, .11); }
+    if (kind === 'spring') {
+      wind(.12, 700);
+      stops.push(every(.7, 2.6, () => { // a little bird phrase
+        const base = R(2400, 3600), n = 2 + (Math.random() * 4 | 0);
+        for (let i = 0; i < n; i++) tone('sine', base * R(.9, 1.1), base * R(1.2, 1.5), .045, .07, i * .11, out);
+      }));
+    }
+    if (kind === 'summer') {
+      wind(.1, 600);
+      stops.push(every(.9, 1.8, () => { // crickets
+        const f = R(4300, 4900);
+        for (let i = 0; i < 4; i++) tone('sine', f, f * .98, .018, .035, i * .06, out);
+      }));
+    }
+    if (kind === 'autumn') {
+      wind(.42, 380, .85, .09); wind(.12, 900, .9, .15);
+      stops.push(every(.8, 2.2, () => burst('white', 'highpass', R(2500, 4000), R(.03, .07), R(.18, .4))));
+    }
+    if (kind === 'monsoon') {
+      const layer = (kind2, type, f, level) => { const s = noise(kind2), fl = filt(type, f), g = ctx.createGain(); g.gain.value = level; s.connect(fl).connect(g).connect(out); s.start(0, Math.random() * 2); srcs.push(s); };
+      layer('pink', 'lowpass', 1400, .55);   // body of the downpour
+      layer('white', 'highpass', 5000, .06); // fine patter
+      layer('brown', 'lowpass', 220, .35);   // heavy low roar
+      stops.push(every(.15, .5, () => tone('sine', R(1400, 2600), R(700, 1200), .02, .05, 0, out))); // drips on leaves
+    }
+    return {
+      stop() {
+        stops.forEach(f => f());
+        const t = ctx.currentTime; out.gain.cancelScheduledValues(t); out.gain.setValueAtTime(out.gain.value, t); out.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+        setTimeout(() => { srcs.forEach(s => { try { s.stop(); } catch (e) {} }); out.disconnect(); }, 1800);
+      }
+    };
+  }
+  function setBed(kind) {
+    if (!ctx) return;
+    if (bed) bed.stop();
+    bed = makeBed(kind || 'winter');
+  }
+
+  /* ---------- effects the scene asks for ---------- */
+  window.sceneSound = {
+    door() { if (!on) return; // creak
+      const t = ctx.currentTime, o = ctx.createOscillator(), bp = filt('bandpass', 900, 9), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(240, t + .9);
+      l.frequency.value = 11; lg.gain.value = 28; l.connect(lg).connect(o.frequency);
+      o.connect(bp).connect(g).connect(master); env(g, t, .12, .08, .9); o.start(t); l.start(t); o.stop(t + 1.1); l.stop(t + 1.1);
+    },
+    shut() { if (!on) return; tone('sine', 95, 45, .45, .35); burst('white', 'bandpass', 1300, .12, .06, 1.5); },
+    whoosh() { if (!on) return;
+      const t = ctx.currentTime, s = noise('white', false), bp = filt('bandpass', 300, 1.4), g = ctx.createGain();
+      bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(2600, t + .8);
+      s.connect(bp).connect(g).connect(master); env(g, t, .22, .3, .7); s.start(t); s.stop(t + 1.1);
+    },
+    step(kind) { if (!on) return;
+      if (kind === 'winter') { burst('white', 'highpass', 1800, .09, .1, .9); burst('white', 'bandpass', 3200, .05, .06, 1, .03); }
+      else if (kind === 'monsoon') { burst('white', 'bandpass', 900, .12, .1, 1.2); tone('sine', 620, 280, .05, .07, .02); }
+      else if (kind === 'autumn') burst('white', 'highpass', 2600, .07, .15);
+      else burst('brown', 'lowpass', 500, .18, .09);
+    },
+    thunder(level = 1) { if (!on) return;
+      const t = ctx.currentTime + R(.3, 1.1); // sound arrives after the flash
+      for (const [d, f, p] of [[0, 160, .9], [.25, 90, .7], [.9, 60, .5]]) {
+        const s = noise('brown', false), lp = filt('lowpass', f), g = ctx.createGain();
+        s.connect(lp).connect(g).connect(master);
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(p * level, t + d + .08); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 3.2);
+        s.start(t + d, Math.random()); s.stop(t + d + 3.4);
+      }
+    }
+  };
+
+  /* ---------- the 🔊 button ---------- */
+  function paint() {
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', on);
+    btn.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on');
+    btn.innerHTML = on ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>';
+  }
+  function setOn(v) {
+    if (v && !init()) return;
+    on = v;
+    if (btn) btn.classList.remove('nudge');
+    paint();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t);
+    if (on) {
+      ctx.resume();
+      master.gain.linearRampToValueAtTime(.8, t + .6);
+      setBed(root.dataset.season);
+    } else {
+      master.gain.linearRampToValueAtTime(0, t + .4);
+      setTimeout(() => { if (!on) { if (bed) { bed.stop(); bed = null; } ctx.suspend(); } }, 600);
+    }
+  }
+  if (btn) btn.addEventListener('click', () => setOn(!on));
+  paint();
+
+  // change the ambient sound whenever the season changes
+  new MutationObserver(() => { if (on) setBed(root.dataset.season); })
+    .observe(root, { attributes: true, attributeFilter: ['data-season'] });
+  // stay quiet while the tab is hidden
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx || !on) return;
+    document.hidden ? ctx.suspend() : ctx.resume();
   });
 }
